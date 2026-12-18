@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vexilla — Accessible Flag Creator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #0f172a;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-ink: #0f172a;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --focus: #facc15;
+    --radius: 12px;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-ink: #ffffff;
+    --danger: #b91c1c;
+    --warn: #b45309;
+    --focus: #0284c7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, select, input, textarea {
+    font: inherit;
+    font-size: 16px;
+    color: var(--text);
+    touch-action: manipulation;
+  }
+  button, .btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: 1.05fr 1fr; align-items: start; }
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel h2 { margin: 0; font-size: 1.2rem; }
+  .preview-wrap {
+    background: repeating-conic-gradient(rgba(128,128,128,0.12) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #flagSvg {
+    width: 100%;
+    max-height: 360px;
+    display: block;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    border-radius: 4px;
+  }
+  .summary-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .summary-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .summary-head h3 { margin: 0; font-size: 1rem; }
+  .warn-box {
+    border: 1px solid var(--warn);
+    background: rgba(251, 191, 36, 0.14);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.92rem;
+  }
+  details {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 14px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▾"; color: var(--muted); font-size: 1.1rem; }
+  details[open] summary::after { content: "▴"; }
+  .details-body {
+    padding: 0 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  label { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .tablist {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .tablist button {
+    border: none;
+    background: transparent;
+    padding: 8px 6px;
+    font-size: 0.95rem;
+    border-radius: 6px;
+  }
+  .tablist button[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .color-row { display: flex; align-items: center; gap: 8px; }
+  .swatch {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .slot-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .symbol-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .sym-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 6px;
+    min-height: 82px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .sym-btn svg { width: 30px; height: 30px; fill: currentColor; }
+  .search-wrap { display: flex; align-items: center; gap: 6px; }
+  .layer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    position: relative;
+  }
+  .layer-row.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .layer-select { flex: 1; text-align: left; }
+  .more-menu {
+    position: absolute;
+    right: 8px;
+    top: 52px;
+    z-index: 30;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 170px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+  }
+  .more-menu button { width: 100%; text-align: left; border: none; background: transparent; }
+  .more-menu button:hover:not(:disabled) { background: var(--surface2); }
+  .saved-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .check-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 16px 0 8px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  dialog {
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 420px;
+    width: calc(100% - 32px);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.65); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Vexilla</h1>
+      <p>100% offline, screen-reader-accessible flag creator · 100 vector symbols · 21 layouts</p>
+    </div>
+    <div class="toolbar">
+      <button id="themeToggle" type="button" aria-pressed="true">Dark Mode: On</button>
+      <button id="undoBtn" type="button" disabled>Undo</button>
+      <button id="redoBtn" type="button" disabled>Redo</button>
+      <button id="randomBtn" type="button">Randomize</button>
+      <button id="resetBtn" type="button" class="danger">Reset</button>
+    </div>
+  </header>
+
+  <div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <main class="grid">
+    <section class="panel" aria-labelledby="previewHeading">
+      <h2 id="previewHeading">Live Flag Preview</h2>
+      <div class="preview-wrap">
+        <svg id="flagSvg" viewBox="0 0 900 600" role="img" aria-label="Flag preview"></svg>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-head">
+          <h3>Live Flag Summary</h3>
+          <button id="copyDescBtn" type="button">Copy Description</button>
+        </div>
+        <p id="summaryText" style="margin:0"></p>
+        <div id="contrastBox" class="warn-box" hidden aria-live="polite"></div>
+      </div>
+
+      <details id="loreDetails">
+        <summary>Flag Meaning &amp; Lore</summary>
+        <div class="details-body">
+          <div class="summary-head">
+            <label for="loreInput" style="margin:0">Origin Story</label>
+            <button id="writeLoreBtn" type="button" class="primary">Write Meaning</button>
+          </div>
+          <textarea id="loreInput" placeholder="Tap 'Write Meaning' to generate a story from your colors and symbols, or type your own..."></textarea>
+        </div>
+      </details>
+
+      <details id="templateDetails">
+        <summary>Starter Templates</summary>
+        <div class="details-body">
+          <label for="templateSelect">Choose a Template</label>
+          <select id="templateSelect"></select>
+        </div>
+      </details>
+
+      <details id="downloadDetails">
+        <summary>Download &amp; Save</summary>
+        <div class="details-body">
+          <div class="actions-row">
+            <button id="dlSvgBtn" type="button" class="primary">Download SVG</button>
+            <button id="dlPng1200Btn" type="button">PNG (1200px)</button>
+            <button id="dlPng2400Btn" type="button">PNG (2400px)</button>
+            <button id="exportJsonBtn" type="button">Export JSON</button>
+            <button id="importJsonBtn" type="button">Import JSON</button>
+            <input id="importJsonFile" type="file" accept="application/json" hidden>
+            <button id="saveLocalBtn" type="button">Save to Device</button>
+          </div>
+        </div>
+      </details>
+
+      <div id="savedWrap" hidden>
+        <h3 style="margin:4px 0 8px;font-size:1.05rem;">Saved Flags on Device</h3>
+        <div id="savedList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="controlsHeading">
+      <h2 id="controlsHeading">Design Controls</h2>
+      <div class="tablist" role="tablist" aria-label="Design control tabs">
+        <button id="tabLayout" role="tab" type="button" aria-selected="true" aria-controls="panelLayout">Layout</button>
+        <button id="tabColors" role="tab" type="button" aria-selected="false" aria-controls="panelColors">Colors</button>
+        <button id="tabSymbols" role="tab" type="button" aria-selected="false" aria-controls="panelSymbols">Symbols (0)</button>
+      </div>
+
+      <div id="panelLayout" role="tabpanel" aria-labelledby="tabLayout" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label for="flagTitle">Flag Name</label>
+          <input id="flagTitle" type="text" placeholder="e.g., Republic of Dawn">
+        </div>
+        <div>
+          <span style="display:block;font-weight:600;font-size:0.92rem;margin-bottom:6px;">Aspect Ratio</span>
+          <div id="aspectChips" class="chip-row" role="group" aria-label="Aspect Ratio"></div>
+        </div>
+        <div>
+          <label for="layoutSelect">Geometric Layout (21 Layouts)</label>
+          <select id="layoutSelect"></select>
+          <p id="layoutDesc" class="muted" style="margin:4px 0 0"></p>
+        </div>
+        <div class="slot-card">
+          <h3 style="margin:0;font-size:1rem;">Borders &amp; Accents</h3>
+          <label class="check-row"><input id="outerBorderChk" type="checkbox"> Thin Outer Border</label>
+          <div id="outerBorderColorWrap" hidden></div>
+          <label class="check-row"><input id="royalBorderChk" type="checkbox"> Royal Inner Border</label>
+          <label class="check-row"><input id="crestRingChk" type="checkbox"> Center Crest Ring</label>
+          <div id="accentColorWrap"></div>
+        </div>
+      </div>
+
+      <div id="panelColors" role="tabpanel" aria-labelledby="tabColors" hidden style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div id="panelSymbols" role="tabpanel" aria-labelledby="tabSymbols" hidden style="display:flex;flex-direction:column;gap:12px;">
+        <details id="pickerDetails" open>
+          <summary>Add a Single Symbol (100 emblems)</summary>
+          <div class="details-body">
+            <div class="search-wrap">
+              <label for="symbolSearch" class="sr-only">Search symbols</label>
+              <input id="symbolSearch" type="text" placeholder="Search symbols (e.g., star, lotus, wheel)">
+              <button id="clearSearchBtn" type="button" aria-label="Clear search" hidden>×</button>
+            </div>
+            <div id="categoryChips" class="chip-row" role="group" aria-label="Symbol categories"></div>
+            <div id="symbolCount" class="muted">Showing 100 of 100 symbols</div>
+            <div id="symbolGrid" class="symbol-grid"></div>
+          </div>
+        </details>
+
+        <div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;">Symbol Layers</h3>
+          <div id="layersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div id="layerEditor" class="slot-card" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Conceived by Marimuthu, coded with AI to turn ideas into flags anyone can design and hear.
+  </footer>
+</div>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle" style="margin:0 0 8px;">Confirm Delete</h2>
+  <p id="confirmMsg" style="margin:0 0 16px;"></p>
+  <div class="actions-row" style="justify-content:flex-end;">
+    <button id="confirmCancel" type="button">Cancel</button>
+    <button id="confirmOk" type="button" class="danger">Delete</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const DATA = {"symbols":[{"id":"star-4","name":"4-Pointed Star","pathData":"M 0.0,-46.0 L 10.6,-10.6 L 46.0,0.0 L 10.6,10.6 L 0.0,46.0 L -10.6,10.6 L -46.0,0.0 L -10.6,-10.6 Z","evenOdd":false},{"id":"star-5","name":"5-Pointed Star","pathData":"M 0,-46 L 11,-15 L 44,-15 L 17,6 L 27,38 L 0,19 L -27,38 L -17,6 L -44,-15 L -11,-15 Z","evenOdd":false},{"id":"star-6","name":"6-Pointed Star","pathData":"M 0,-46 L 12,-21 L 40,-23 L 24,0 L 40,23 L 12,21 L 0,46 L -12,21 L -40,23 L -24,0 L -40,-23 L -12,-21 Z","evenOdd":false},{"id":"star-8","name":"8-Pointed Star","pathData":"M 0,-46 L 10,-22 L 33,-33 L 22,-10 L 46,0 L 22,10 L 33,33 L 10,22 L 0,46 L -10,22 L -33,33 L -22,10 L -46,0 L -22,-10 L -33,-33 L -10,-22 Z","evenOdd":false},{"id":"crescent","name":"Crescent","pathData":"M 14,-40 A 40,40 0 1,0 14,40 A 30,30 0 1,1 14,-40 Z","evenOdd":false},{"id":"sun","name":"12-Ray Sun","pathData":"M 0.0,-46.0 L 6.2,-23.2 L 23.0,-39.8 L 17.0,-17.0 L 39.8,-23.0 L 23.2,-6.2 L 46.0,0.0 L 23.2,6.2 L 39.8,23.0 L 17.0,17.0 L 23.0,39.8 L 6.2,23.2 L 0.0,46.0 L -6.2,23.2 L -23.0,39.8 L -17.0,17.0 L -39.8,23.0 L -23.2,6.2 L -46.0,0.0 L -23.2,-6.2 L -39.8,-23.0 L -17.0,-17.0 L -23.0,-39.8 L -6.2,-23.2 Z","evenOdd":false},{"id":"disc","name":"Circle / Disc","pathData":"M 0,-42 A 42,42 0 1,0 0,42 A 42,42 0 1,0 0,-42 Z","evenOdd":false},{"id":"ring","name":"Hollow Ring","pathData":"M 0,-42 A 42,42 0 1,0 0,42 A 42,42 0 1,0 0,-42 Z M 0,-26 A 26,26 0 1,1 0,26 A 26,26 0 1,1 0,-26 Z","evenOdd":true},{"id":"diamond","name":"Diamond","pathData":"M 0,-46 L 34,0 L 0,46 L -34,0 Z","evenOdd":false},{"id":"triangle","name":"Triangle","pathData":"M 0,-42 L 44,36 L -44,36 Z","evenOdd":false},{"id":"hexagon","name":"Hexagon","pathData":"M 0,-44 L 38,-22 L 38,22 L 0,44 L -38,22 L -38,-22 Z","evenOdd":false},{"id":"greek-cross","name":"Plus Cross","pathData":"M -14,-42 L 14,-42 L 14,-14 L 42,-14 L 42,14 L 14,14 L 14,42 L -14,42 L -14,14 L -42,14 L -42,-14 L -14,-14 Z","evenOdd":false},{"id":"shield","name":"Shield","pathData":"M -36,-42 L 36,-42 L 36,2 C 36,26 0,44 0,44 C 0,44 -36,26 -36,2 Z","evenOdd":false},{"id":"crown","name":"Crown","pathData":"M -40,26 L -44,-18 L -20,4 L 0,-28 L 20,4 L 44,-18 L 40,26 Z M -40,32 L 40,32 L 40,40 L -40,40 Z","evenOdd":false},{"id":"bolt","name":"Lightning Bolt","pathData":"M 8,-46 L -28,6 L -2,6 L -12,46 L 28,-6 L 2,-6 Z","evenOdd":false},{"id":"heart","name":"Heart","pathData":"M 0,40 C -4,36 -42,10 -42,-16 C -42,-32 -28,-42 -14,-42 C -6,-42 0,-36 0,-30 C 0,-36 6,-42 14,-42 C 28,-42 42,-32 42,-16 C 42,10 4,36 0,40 Z","evenOdd":false},{"id":"anchor","name":"Anchor","pathData":"M -5,-36 L 5,-36 L 5,-22 L 22,-22 L 22,-13 L 5,-13 L 5,26 C 18,24 27,15 30,4 L 39,8 C 34,27 19,40 0,40 C -19,40 -34,27 -39,8 L -30,4 C -27,15 -18,24 -5,26 L -5,-13 L -22,-13 L -22,-22 L -5,-22 Z","evenOdd":false},{"id":"star-7","name":"7-Pointed Star","pathData":"M 0.0,-46.0 L 8.7,-18.0 L 36.0,-28.7 L 19.5,-4.5 L 44.8,10.2 L 15.6,12.5 L 20.0,41.4 L 0.0,20.0 L -20.0,41.4 L -15.6,12.5 L -44.8,10.2 L -19.5,-4.5 L -36.0,-28.7 L -8.7,-18.0 Z","evenOdd":false},{"id":"star-12","name":"12-Pointed Star","pathData":"M 0.0,-46.0 L 6.2,-23.2 L 23.0,-39.8 L 17.0,-17.0 L 39.8,-23.0 L 23.2,-6.2 L 46.0,0.0 L 23.2,6.2 L 39.8,23.0 L 17.0,17.0 L 23.0,39.8 L 6.2,23.2 L 0.0,46.0 L -6.2,23.2 L -23.0,39.8 L -17.0,17.0 L -39.8,23.0 L -23.2,6.2 L -46.0,0.0 L -23.2,-6.2 L -39.8,-23.0 L -17.0,-17.0 L -23.0,-39.8 L -6.2,-23.2 Z","evenOdd":false},{"id":"sun-16","name":"16-Ray Sunburst","pathData":"M 0.0,-46.0 L 5.1,-25.5 L 17.6,-42.5 L 14.4,-21.6 L 32.5,-32.5 L 21.6,-14.4 L 42.5,-17.6 L 25.5,-5.1 L 46.0,0.0 L 25.5,5.1 L 42.5,17.6 L 21.6,14.4 L 32.5,32.5 L 14.4,21.6 L 17.6,42.5 L 5.1,25.5 L 0.0,46.0 L -5.1,25.5 L -17.6,42.5 L -14.4,21.6 L -32.5,32.5 L -21.6,14.4 L -42.5,17.6 L -25.5,5.1 L -46.0,0.0 L -25.5,-5.1 L -42.5,-17.6 L -21.6,-14.4 L -32.5,-32.5 L -14.4,-21.6 L -17.6,-42.5 L -5.1,-25.5 Z","evenOdd":false},{"id":"pentagon","name":"Pentagon","pathData":"M 0.0,-44.0 L 41.8,-13.6 L 25.9,35.6 L -25.9,35.6 L -41.8,-13.6 Z","evenOdd":false},{"id":"octagon","name":"Octagon","pathData":"M 0.0,-44.0 L 31.1,-31.1 L 44.0,0.0 L 31.1,31.1 L 0.0,44.0 L -31.1,31.1 L -44.0,0.0 L -31.1,-31.1 Z","evenOdd":false},{"id":"square","name":"Square","pathData":"M -38,-38 L 38,-38 L 38,38 L -38,38 Z","evenOdd":false},{"id":"frame-square","name":"Hollow Square","pathData":"M -40,-40 L 40,-40 L 40,40 L -40,40 Z M -25,-25 L -25,25 L 25,25 L 25,-25 Z","evenOdd":true},{"id":"maltese-cross","name":"Four-Arm Cross","pathData":"M 0,-12 L -20,-42 L 0,-32 L 20,-42 Z M 12,0 L 42,-20 L 32,0 L 42,20 Z M 0,12 L 20,42 L 0,32 L -20,42 Z M -12,0 L -42,20 L -32,0 L -42,-20 Z","evenOdd":false},{"id":"saltire-cross","name":"Diagonal X Cross","pathData":"M -34,-42 L 0,-10 L 34,-42 L 42,-34 L 10,0 L 42,34 L 34,42 L 0,10 L -34,42 L -42,34 L -10,0 L -42,-34 Z","evenOdd":false},{"id":"fleur-de-lis","name":"Lily Emblem","pathData":"M 0,-46 C 12,-28 14,-8 6,8 L 28,8 C 38,-8 22,-22 14,-10 C 20,-28 42,-16 36,6 C 32,16 18,18 8,16 L 14,32 L 24,32 L 24,40 L -24,40 L -24,32 L -14,32 L -8,16 C -18,18 -32,16 -36,6 C -42,-16 -20,-28 -14,-10 C -22,-22 -38,-8 -28,8 L -6,8 C -14,-8 -12,-28 0,-46 Z","evenOdd":false},{"id":"sword","name":"Sword","pathData":"M 0,-46 L 7,-32 L 7,16 L 22,16 L 22,23 L 5,23 L 5,38 L 10,44 L -10,44 L -5,38 L -5,23 L -22,23 L -22,16 L -7,16 L -7,-32 Z","evenOdd":false},{"id":"key","name":"Key","pathData":"M -22,-18 A 18,18 0 1,0 -22,18 A 18,18 0 1,0 -22,-18 Z M -22,-8 A 8,8 0 1,1 -22,8 A 8,8 0 1,1 -22,-8 Z M -5,-5 L 42,-5 L 42,5 L 34,5 L 34,16 L 26,16 L 26,5 L 18,5 L 18,13 L 10,13 L 10,5 L -5,5 Z","evenOdd":true},{"id":"leaf","name":"Maple Leaf","pathData":"M 0,-44 L 8,-24 L 22,-28 L 16,-10 L 38,-14 L 30,2 L 42,10 L 18,16 L 22,28 L 4,22 L 4,44 L -4,44 L -4,22 L -22,28 L -18,16 L -42,10 L -30,2 L -38,-14 L -16,-10 L -22,-28 L -8,-24 Z","evenOdd":false},{"id":"olive-branch","name":"Olive Sprig","pathData":"M -28,36 C -10,18 8,-8 24,-36 L 30,-32 C 14,-2 -4,24 -22,42 Z M -4,14 C -22,10 -28,-4 -14,-10 C -4,-10 0,2 -4,14 Z M 12,-8 C -6,-12 -10,-26 4,-32 C 14,-30 16,-18 12,-8 Z M 4,18 C 22,20 30,8 20,-2 C 10,-2 6,8 4,18 Z M -12,32 C 6,36 16,24 6,14 C -4,14 -8,22 -12,32 Z","evenOdd":false},{"id":"tree","name":"Pine Tree","pathData":"M 0,-44 L 22,-12 L 10,-12 L 28,12 L 12,12 L 34,32 L 5,32 L 5,44 L -5,44 L -5,32 L -34,32 L -12,12 L -28,12 L -10,-12 L -22,-12 Z","evenOdd":false},{"id":"mountain","name":"Mountain","pathData":"M -46,34 L -14,-28 L 2,4 L 18,-36 L 46,34 Z","evenOdd":false},{"id":"wave","name":"Ocean Wave","pathData":"M -44,18 C -30,0 -10,-26 14,-26 C 30,-26 38,-14 30,-4 C 24,4 12,-2 16,-10 C 6,-12 -6,0 -10,12 C 4,12 22,6 44,14 L 44,32 L -44,32 Z","evenOdd":false},{"id":"compass-rose","name":"Compass Rose","pathData":"M 0,-46 L 10,-10 L 46,0 L 10,10 L 0,46 L -10,10 L -46,0 L -10,-10 Z M 0,-12 A 12,12 0 1,0 0,12 A 12,12 0 1,0 0,-12 Z","evenOdd":true},{"id":"dove","name":"Dove","pathData":"M -42,8 C -24,-2 -12,-18 2,-28 C -4,-14 0,-6 12,-6 C 22,-18 32,-26 42,-24 C 32,-12 26,-2 28,8 C 36,12 42,16 44,20 C 32,22 22,20 14,16 C 4,26 -14,30 -30,26 C -22,20 -26,12 -42,8 Z","evenOdd":false},{"id":"torch","name":"Torch","pathData":"M 0,-46 C 12,-34 14,-20 4,-12 C 10,-20 6,-28 0,-32 C -6,-24 -8,-16 -4,-12 C -14,-20 -12,-34 0,-46 Z M -14,-8 L 14,-8 L 10,4 L 6,4 L 4,44 L -4,44 L -6,4 L -10,4 Z","evenOdd":false},{"id":"cat","name":"Cat","pathData":"M -16,-40 L -8,-24 C -2,-26 4,-26 10,-24 L 18,-40 L 20,-18 C 24,-10 22,0 14,6 C 18,16 20,28 18,40 L 26,40 C 34,40 38,32 34,22 C 32,16 36,12 40,16 C 46,24 42,46 24,46 L -18,46 L -18,32 C -22,22 -22,12 -16,4 C -22,-4 -22,-14 -16,-20 Z","evenOdd":false},{"id":"eagle","name":"Eagle","pathData":"M 0,-42 C 6,-42 10,-36 8,-30 L 14,-28 L 8,-24 C 14,-18 28,-28 46,-34 C 42,-20 36,-10 24,-4 C 36,-4 44,-8 46,-12 C 42,2 30,10 16,10 C 12,18 10,26 16,38 L 6,34 L 0,44 L -6,34 L -16,38 C -10,26 -12,18 -16,10 C -30,10 -42,2 -46,-12 C -44,-8 -36,-4 -24,-4 C -36,-10 -42,-20 -46,-34 C -28,-28 -14,-18 -8,-24 L -10,-34 C -10,-40 -4,-42 0,-42 Z","evenOdd":false},{"id":"lion","name":"Lion","pathData":"M -8,-44 C 4,-44 14,-36 16,-24 C 24,-22 30,-16 30,-8 C 30,0 24,6 16,8 C 22,16 28,26 26,40 L 16,40 L 14,22 C 8,24 0,24 -6,22 L -10,40 L -20,40 L -18,18 C -26,18 -34,26 -38,36 L -46,32 C -40,18 -30,10 -20,8 C -26,2 -28,-8 -24,-18 C -32,-20 -36,-28 -32,-34 C -26,-36 -20,-32 -18,-28 C -16,-38 -12,-44 -8,-44 Z","evenOdd":false},{"id":"tiger","name":"Tiger","pathData":"M -36,-16 L -28,-28 L -22,-20 C -12,-22 4,-20 18,-14 C 28,-10 38,-2 44,6 L 38,14 C 32,8 26,6 22,6 L 26,34 L 16,34 L 10,12 C 0,14 -10,14 -18,12 L -24,34 L -34,34 L -30,8 C -36,6 -42,10 -44,18 L -46,12 C -44,-2 -40,-10 -36,-16 Z","evenOdd":false},{"id":"wolf","name":"Wolf","pathData":"M 4,-44 L 12,-30 L 24,-34 L 18,-18 L 32,-12 L 28,-4 L 14,-4 C 16,8 18,24 24,40 L 12,40 L 6,20 C 0,22 -6,22 -12,20 L -18,40 L -28,40 L -24,14 C -32,12 -38,16 -42,24 L -46,18 C -40,4 -28,-4 -14,-8 C -10,-22 -4,-34 4,-44 Z","evenOdd":false},{"id":"stag","name":"Stag","pathData":"M -28,-44 L -20,-30 L -32,-28 L -16,-20 L -10,-10 C -4,-14 4,-14 10,-10 L 16,-20 L 32,-28 L 20,-30 L 28,-44 L 34,-40 L 26,-26 L 38,-22 L 14,-4 L 14,16 L 0,44 L -14,16 L -14,-4 L -38,-22 L -26,-26 L -34,-40 Z","evenOdd":false},{"id":"falcon","name":"Falcon","pathData":"M 14,-42 C 22,-42 28,-36 26,-28 L 36,-24 L 24,-20 C 20,-10 14,0 4,10 L -18,38 L -28,32 L -10,8 C -26,2 -38,-10 -44,-26 C -26,-20 -10,-18 4,-22 C 6,-34 8,-42 14,-42 Z","evenOdd":false},{"id":"horse","name":"Stallion","pathData":"M 8,-44 L 16,-32 L 28,-24 L 22,-14 L 10,-16 C 14,-4 20,8 26,24 L 18,42 L 8,42 L 12,22 C 4,18 -4,18 -10,24 L -18,42 L -28,42 L -22,14 C -30,12 -38,18 -42,28 L -46,22 C -40,6 -28,-4 -12,-8 C -8,-22 -2,-36 8,-44 Z","evenOdd":false},{"id":"dragon","name":"Dragon","pathData":"M -8,-44 L 4,-32 L 16,-38 L 12,-24 C 24,-26 36,-20 44,-8 C 34,-8 26,-4 20,2 C 28,6 34,14 34,24 C 24,18 14,18 6,22 L 12,42 L 0,34 L -10,44 L -12,24 C -24,26 -36,34 -44,44 C -40,28 -30,18 -18,14 C -28,6 -36,-6 -40,-20 C -26,-16 -14,-18 -6,-26 Z","evenOdd":false},{"id":"phoenix","name":"Phoenix","pathData":"M 0,-46 L 6,-32 L 14,-38 L 8,-22 C 22,-26 36,-22 46,-10 C 34,-8 24,-2 18,8 C 26,12 32,20 34,30 C 22,24 12,24 6,28 L 10,44 L 0,36 L -10,44 L -6,28 C -12,24 -22,24 -34,30 C -32,20 -26,12 -18,8 C -24,-2 -34,-8 -46,-10 C -36,-22 -22,-26 -8,-22 L -14,-38 L -6,-32 Z","evenOdd":false},{"id":"owl","name":"Owl","pathData":"M -18,-42 L -8,-30 C -2,-32 2,-32 8,-30 L 18,-42 L 18,-22 C 26,-12 28,4 22,18 C 18,28 10,36 0,44 C -10,36 -18,28 -22,18 C -28,4 -26,-12 -18,-22 Z M -8,-14 A 5,5 0 1,0 -8,-4 A 5,5 0 1,0 -8,-14 Z M 8,-14 A 5,5 0 1,0 8,-4 A 5,5 0 1,0 8,-14 Z","evenOdd":true},{"id":"butterfly","name":"Butterfly","pathData":"M -4,-28 L 0,-18 L 4,-28 L 4,28 L 0,36 L -4,28 Z M -6,-14 C -22,-36 -44,-28 -44,-8 C -44,6 -26,12 -8,8 C -24,14 -34,28 -22,38 C -12,44 -4,30 -6,12 Z M 6,-14 C 22,-36 44,-28 44,-8 C 44,6 26,12 8,8 C 24,14 34,28 22,38 C 12,44 4,30 6,12 Z","evenOdd":false},{"id":"lotus","name":"Lotus Flower","pathData":"M 0,-42 C 12,-24 14,-4 6,12 L -6,12 C -14,-4 -12,-24 0,-42 Z M -10,10 C -22,-4 -28,-22 -24,-34 C -14,-24 -8,-8 -8,10 Z M 10,10 C 22,-4 28,-22 24,-34 C 14,-24 8,-8 8,10 Z M -14,16 C -30,10 -44,-2 -44,-14 C -30,-10 -18,0 -12,14 Z M 14,16 C 30,10 44,-2 44,-14 C 30,-10 18,0 12,14 Z M -36,24 C -18,22 18,22 36,24 C 22,36 -22,36 -36,24 Z","evenOdd":false},{"id":"rose","name":"Rose","pathData":"M 0.0,-16.0 Q 30.5,-42.0 15.2,-4.9 Q 49.4,16.0 9.4,12.9 Q 0.0,51.9 -9.4,12.9 Q -49.4,16.0 -15.2,-4.9 Q -30.5,-42.0 -0.0,-16.0 Z M 0,-10 A 10,10 0 1,0 0,10 A 10,10 0 1,0 0,-10 Z","evenOdd":true},{"id":"sunflower","name":"Sunflower","pathData":"M 0.0,-22.0 Q 10.6,-53.2 8.4,-20.3 Q 30.2,-45.1 15.6,-15.6 Q 45.1,-30.2 20.3,-8.4 Q 53.2,-10.6 22.0,0.0 Q 53.2,10.6 20.3,8.4 Q 45.1,30.2 15.6,15.6 Q 30.2,45.1 8.4,20.3 Q 10.6,53.2 0.0,22.0 Q -10.6,53.2 -8.4,20.3 Q -30.2,45.1 -15.6,15.6 Q -45.1,30.2 -20.3,8.4 Q -53.2,10.6 -22.0,0.0 Q -53.2,-10.6 -20.3,-8.4 Q -45.1,-30.2 -15.6,-15.6 Q -30.2,-45.1 -8.4,-20.3 Q -10.6,-53.2 -0.0,-22.0 Z M 0,-14 A 14,14 0 1,0 0,14 A 14,14 0 1,0 0,-14 Z","evenOdd":true},{"id":"daisy","name":"Daisy","pathData":"M 0.0,-16.0 Q 13.4,-50.2 8.0,-13.9 Q 36.7,-36.7 13.9,-8.0 Q 50.2,-13.4 16.0,0.0 Q 50.2,13.4 13.9,8.0 Q 36.7,36.7 8.0,13.9 Q 13.4,50.2 0.0,16.0 Q -13.4,50.2 -8.0,13.9 Q -36.7,36.7 -13.9,8.0 Q -50.2,13.4 -16.0,0.0 Q -50.2,-13.4 -13.9,-8.0 Q -36.7,-36.7 -8.0,-13.9 Q -13.4,-50.2 -0.0,-16.0 Z M 0,-10 A 10,10 0 1,0 0,10 A 10,10 0 1,0 0,-10 Z","evenOdd":true},{"id":"sakura","name":"Cherry Blossom","pathData":"M 0,-12 C -10,-28 -18,-44 -6,-44 L 0,-36 L 6,-44 C 18,-44 10,-28 0,-12 Z M 11,-4 C 22,-18 36,-28 42,-16 L 34,-8 L 44,-2 C 44,10 26,6 11,-4 Z M 7,10 C 24,14 38,24 28,34 L 18,28 L 16,40 C 4,44 4,26 7,10 Z M -7,10 C -4,26 -4,44 -16,40 L -18,28 L -28,34 C -38,24 -24,14 -7,10 Z M -11,-4 C -26,6 -44,10 -44,-2 L -34,-8 L -42,-16 C -36,-28 -22,-18 -11,-4 Z","evenOdd":false},{"id":"tulip","name":"Tulip","pathData":"M -24,-42 L -10,-24 L 0,-44 L 10,-24 L 24,-42 C 28,-14 20,10 4,14 L 4,42 L -4,42 L -4,14 C -20,10 -28,-14 -24,-42 Z M -6,26 C -22,22 -34,12 -36,-2 C -22,2 -10,12 -6,26 Z M 6,26 C 10,12 22,2 36,-2 C 34,12 22,22 6,26 Z","evenOdd":false},{"id":"hibiscus","name":"Hibiscus","pathData":"M 0.0,-12.0 Q 31.9,-43.9 11.4,-3.7 Q 51.6,16.8 7.1,9.7 Q 0.0,54.3 -7.1,9.7 Q -51.6,16.8 -11.4,-3.7 Q -31.9,-43.9 -0.0,-12.0 Z M 0,-7 A 7,7 0 1,0 0,7 A 7,7 0 1,0 0,-7 Z","evenOdd":true},{"id":"clover","name":"Four-Leaf Clover","pathData":"M 0,-6 C -14,-18 -24,-40 -8,-44 C -2,-44 0,-36 0,-32 C 0,-36 2,-44 8,-44 C 24,-40 14,-18 0,-6 Z M 6,0 C 18,-14 40,-24 44,-8 C 44,-2 36,0 32,0 C 36,0 44,2 44,8 C 40,24 18,14 6,0 Z M 0,6 C 14,18 24,40 8,44 C 2,44 0,36 0,32 C 0,36 -2,44 -8,44 C -24,40 -14,18 0,6 Z M -6,0 C -18,14 -40,24 -44,8 C -44,2 -36,0 -32,0 C -36,0 -44,-2 -44,-8 C -40,-24 -18,-14 -6,0 Z","evenOdd":false},{"id":"iris","name":"Iris Flower","pathData":"M 0,-44 C 14,-34 16,-16 6,-4 C 20,-10 38,-6 40,8 C 32,16 18,14 8,6 C 12,20 10,36 0,44 C -10,36 -12,20 -8,6 C -18,14 -32,16 -40,8 C -38,-6 -20,-10 -6,-4 C -16,-16 -14,-34 0,-44 Z","evenOdd":false},{"id":"chrysanthemum","name":"Chrysanthemum","pathData":"M 0.0,-18.0 Q 10.1,-50.9 6.9,-16.6 Q 28.8,-43.2 12.7,-12.7 Q 43.2,-28.8 16.6,-6.9 Q 50.9,-10.1 18.0,0.0 Q 50.9,10.1 16.6,6.9 Q 43.2,28.8 12.7,12.7 Q 28.8,43.2 6.9,16.6 Q 10.1,50.9 0.0,18.0 Q -10.1,50.9 -6.9,16.6 Q -28.8,43.2 -12.7,12.7 Q -43.2,28.8 -16.6,6.9 Q -50.9,10.1 -18.0,0.0 Q -50.9,-10.1 -16.6,-6.9 Q -43.2,-28.8 -12.7,-12.7 Q -28.8,-43.2 -6.9,-16.6 Q -10.1,-50.9 -0.0,-18.0 Z M 0,-8 A 8,8 0 1,0 0,8 A 8,8 0 1,0 0,-8 Z","evenOdd":true},{"id":"book","name":"Open Book","pathData":"M -42,-28 C -26,-34 -10,-32 0,-22 C 10,-32 26,-34 42,-28 L 42,30 C 26,24 10,26 0,36 C -10,26 -26,24 -42,30 Z M -36,-22 L -36,22 C -24,18 -10,20 -3,28 L -3,-16 C -10,-24 -24,-26 -36,-22 Z M 36,-22 C 24,-26 10,-24 3,-16 L 3,28 C 10,20 24,18 36,22 Z","evenOdd":true},{"id":"music-note","name":"Musical Note","pathData":"M -12,-38 L 32,-44 L 32,20 C 32,30 22,38 12,36 C 4,34 0,26 4,18 C 8,12 16,10 24,12 L 24,-24 L -4,-20 L -4,26 C -4,36 -14,44 -24,42 C -32,40 -36,32 -32,24 C -28,18 -20,16 -12,18 Z","evenOdd":false},{"id":"bull","name":"Bull","pathData":"M -44,-36 C -38,-14 -28,-4 -16,-6 L -12,-14 C -4,-16 4,-16 12,-14 L 16,-6 C 28,-4 38,-14 44,-36 C 46,-14 36,4 18,8 L 14,24 L 8,40 L -8,40 L -14,24 L -18,8 C -36,4 -46,-14 -44,-36 Z","evenOdd":false},{"id":"cow","name":"Cow","pathData":"M -34,-18 L -42,-26 L -38,-14 C -42,-8 -44,0 -40,8 L -34,10 L -28,4 L -26,34 L -16,34 L -16,16 C -6,18 6,18 16,16 L 16,34 L 26,34 L 26,6 C 32,4 38,8 42,18 L 44,12 C 42,-2 34,-12 22,-14 L -20,-14 L -26,-24 Z","evenOdd":false},{"id":"hat","name":"Hat","pathData":"M -24,-34 L 24,-34 L 28,10 L 44,14 L 44,24 L -44,24 L -44,14 L -28,10 Z M -25,0 L 25,0 L 26,8 L -26,8 Z","evenOdd":true},{"id":"scales","name":"Scales of Justice","pathData":"M -4,-38 L 4,-38 L 4,-26 L 38,-26 L 38,-20 L 28,-20 L 40,8 L 16,8 L 28,-20 L 4,-20 L 4,32 L 22,32 L 22,40 L -22,40 L -22,32 L -4,32 L -4,-20 L -28,-20 L -16,8 L -40,8 L -28,-20 L -38,-20 L -38,-26 L -4,-26 Z M -36,10 A 14,10 0 0,0 -16,10 Z M 16,10 A 14,10 0 0,0 36,10 Z","evenOdd":false},{"id":"laurel-wreath","name":"Laurel Wreath","pathData":"M -17.0,-29.4 Q -23.0,-39.4 -26.0,-30.4 Q -20.0,-24.4 -17.0,-29.4 Z M -17.0,-29.4 Q -12.0,-33.4 -7.0,-38.4 Q -14.0,-40.4 -17.0,-29.4 Z M -27.5,-20.0 Q -33.5,-30.0 -36.5,-21.0 Q -30.5,-15.0 -27.5,-20.0 Z M -27.5,-20.0 Q -22.5,-24.0 -17.5,-29.0 Q -24.5,-31.0 -27.5,-20.0 Z M -33.3,-7.1 Q -39.3,-17.1 -42.3,-8.1 Q -36.3,-2.1 -33.3,-7.1 Z M -33.3,-7.1 Q -28.3,-11.1 -23.3,-16.1 Q -30.3,-18.1 -33.3,-7.1 Z M -33.3,7.1 Q -39.3,-2.9 -42.3,6.1 Q -36.3,12.1 -33.3,7.1 Z M -33.3,7.1 Q -28.3,3.1 -23.3,-1.9 Q -30.3,-3.9 -33.3,7.1 Z M -27.5,20.0 Q -33.5,10.0 -36.5,19.0 Q -30.5,25.0 -27.5,20.0 Z M -27.5,20.0 Q -22.5,16.0 -17.5,11.0 Q -24.5,9.0 -27.5,20.0 Z M -17.0,29.4 Q -23.0,19.4 -26.0,28.4 Q -20.0,34.4 -17.0,29.4 Z M -17.0,29.4 Q -12.0,25.4 -7.0,20.4 Q -14.0,18.4 -17.0,29.4 Z M 17.0,-29.4 Q 23.0,-39.4 26.0,-30.4 Q 20.0,-24.4 17.0,-29.4 Z M 17.0,-29.4 Q 12.0,-33.4 7.0,-38.4 Q 14.0,-40.4 17.0,-29.4 Z M 27.5,-20.0 Q 33.5,-30.0 36.5,-21.0 Q 30.5,-15.0 27.5,-20.0 Z M 27.5,-20.0 Q 22.5,-24.0 17.5,-29.0 Q 24.5,-31.0 27.5,-20.0 Z M 33.3,-7.1 Q 39.3,-17.1 42.3,-8.1 Q 36.3,-2.1 33.3,-7.1 Z M 33.3,-7.1 Q 28.3,-11.1 23.3,-16.1 Q 30.3,-18.1 33.3,-7.1 Z M 33.3,7.1 Q 39.3,-2.9 42.3,6.1 Q 36.3,12.1 33.3,7.1 Z M 33.3,7.1 Q 28.3,3.1 23.3,-1.9 Q 30.3,-3.9 33.3,7.1 Z M 27.5,20.0 Q 33.5,10.0 36.5,19.0 Q 30.5,25.0 27.5,20.0 Z M 27.5,20.0 Q 22.5,16.0 17.5,11.0 Q 24.5,9.0 27.5,20.0 Z M 17.0,29.4 Q 23.0,19.4 26.0,28.4 Q 20.0,34.4 17.0,29.4 Z M 17.0,29.4 Q 12.0,25.4 7.0,20.4 Q 14.0,18.4 17.0,29.4 Z M -10,36 Q 0,30 10,36 L 6,42 Q 0,38 -6,42 Z","evenOdd":false},{"id":"castle-tower","name":"Castle Tower","pathData":"M -34,-42 L -20,-42 L -20,-28 L -10,-28 L -10,-42 L 10,-42 L 10,-28 L 20,-28 L 20,-42 L 34,-42 L 34,-18 L 26,-10 L 26,34 L 34,34 L 34,42 L -34,42 L -34,34 L -26,34 L -26,-10 L -34,-18 Z M -10,42 L -10,16 A 10,10 0 0,1 10,16 L 10,42 Z M -8,-14 L 8,-14 L 8,-2 L -8,-2 Z","evenOdd":true},{"id":"crossed-arrows","name":"Crossed Arrows","pathData":"M -40,-40 L -16,-36 L -22,-30 L 0,-8 L 22,-30 L 16,-36 L 40,-40 L 36,-16 L 30,-22 L 8,0 L 32,24 L 40,22 L 42,32 L 32,30 L 24,38 L 22,30 L 0,8 L -22,30 L -24,38 L -32,30 L -42,32 L -40,22 L -32,24 L -8,0 L -30,-22 L -36,-16 Z","evenOdd":false},{"id":"trident","name":"Trident","pathData":"M 0,-46 L 8,-28 L 3,-28 L 3,-2 L 18,-6 L 24,-34 L 34,-22 L 28,-22 L 26,2 L 3,10 L 3,44 L -3,44 L -3,10 L -26,2 L -28,-22 L -34,-22 L -24,-34 L -18,-6 L -3,-2 L -3,-28 L -8,-28 Z","evenOdd":false},{"id":"hourglass","name":"Hourglass","pathData":"M -30,-42 L 30,-42 L 30,-34 L 22,-34 L 22,-18 C 22,-4 10,0 6,0 C 10,0 22,4 22,18 L 22,34 L 30,34 L 30,42 L -30,42 L -30,34 L -22,34 L -22,18 C -22,4 -10,0 -6,0 C -10,0 -22,-4 -22,-18 L -22,-34 L -30,-34 Z M -14,-30 L 14,-30 L 14,-18 C 14,-10 6,-6 0,-6 C -6,-6 -14,-10 -14,-18 Z M -14,30 L 14,30 L 14,18 L 0,10 L -14,18 Z","evenOdd":true},{"id":"gear","name":"Gear / Cogwheel","pathData":"M -6.8,-30.3 L -5.5,-43.7 L 5.5,-43.7 L 6.8,-30.3 L 16.6,-26.2 L 27.0,-34.8 L 34.8,-27.0 L 26.2,-16.6 L 30.3,-6.8 L 43.7,-5.5 L 43.7,5.5 L 30.3,6.8 L 26.2,16.6 L 34.8,27.0 L 27.0,34.8 L 16.6,26.2 L 6.8,30.3 L 5.5,43.7 L -5.5,43.7 L -6.8,30.3 L -16.6,26.2 L -27.0,34.8 L -34.8,27.0 L -26.2,16.6 L -30.3,6.8 L -43.7,5.5 L -43.7,-5.5 L -30.3,-6.8 L -26.2,-16.6 L -34.8,-27.0 L -27.0,-34.8 L -16.6,-26.2 Z M 0,-15 A 15,15 0 1,1 0,15 A 15,15 0 1,1 0,-15 Z","evenOdd":true},{"id":"sailboat","name":"Sailboat","pathData":"M -2,-42 L 2,-42 L 2,16 L 38,16 L 26,34 L -26,34 L -38,16 L -2,16 Z M 4,-38 L 32,12 L 4,12 Z M -4,-28 L -4,12 L -28,12 Z","evenOdd":false},{"id":"nautilus","name":"Nautilus Shell","pathData":"M 0,-40 C 24,-40 42,-20 40,4 C 38,26 18,42 -6,40 C -26,38 -40,20 -38,0 C -36,-18 -20,-30 -2,-28 C 12,-26 22,-14 20,0 C 18,12 8,20 -4,18 C -14,16 -20,8 -18,-2 C -16,-10 -10,-14 -2,-12 C 4,-10 8,-4 6,2 C 4,6 -2,8 -6,4 C -8,2 -8,-4 -4,-6 C -14,-4 -14,10 -2,12 C 8,14 14,6 14,-2 C 14,-14 6,-22 -4,-22 C -18,-22 -30,-12 -30,2 C -30,18 -18,30 -2,32 C 16,32 30,20 32,2 C 32,-18 18,-34 -2,-34 Z","evenOdd":true},{"id":"snowflake","name":"Snowflake","pathData":"M -3.0,-4.0 L -3.0,-24.0 L -14.0,-34.0 L -11.0,-37.0 L -3.0,-29.0 L -3.0,-44.0 L 3.0,-44.0 L 3.0,-29.0 L 11.0,-37.0 L 14.0,-34.0 L 3.0,-24.0 L 3.0,-4.0 Z M 2.0,-4.6 L 19.3,-14.6 L 22.4,-29.1 L 26.5,-28.0 L 23.6,-17.1 L 36.6,-24.6 L 39.6,-19.4 L 26.6,-11.9 L 37.5,-9.0 L 36.4,-4.9 L 22.3,-9.4 L 5.0,0.6 Z M 5.0,-0.6 L 22.3,9.4 L 36.4,4.9 L 37.5,9.0 L 26.6,11.9 L 39.6,19.4 L 36.6,24.6 L 23.6,17.1 L 26.5,28.0 L 22.4,29.1 L 19.3,14.6 L 2.0,4.6 Z M 3.0,4.0 L 3.0,24.0 L 14.0,34.0 L 11.0,37.0 L 3.0,29.0 L 3.0,44.0 L -3.0,44.0 L -3.0,29.0 L -11.0,37.0 L -14.0,34.0 L -3.0,24.0 L -3.0,4.0 Z M -2.0,4.6 L -19.3,14.6 L -22.4,29.1 L -26.5,28.0 L -23.6,17.1 L -36.6,24.6 L -39.6,19.4 L -26.6,11.9 L -37.5,9.0 L -36.4,4.9 L -22.3,9.4 L -5.0,-0.6 Z M -5.0,0.6 L -22.3,-9.4 L -36.4,-4.9 L -37.5,-9.0 L -26.6,-11.9 L -39.6,-19.4 L -36.6,-24.6 L -23.6,-17.1 L -26.5,-28.0 L -22.4,-29.1 L -19.3,-14.6 L -2.0,-4.6 Z","evenOdd":false},{"id":"feather","name":"Feather / Quill","pathData":"M 34,-42 C 14,-36 -4,-20 -16,0 L -2,-2 L -18,6 L -24,18 L -8,14 L -26,24 L -36,42 L -42,40 L -28,16 C -26,-8 -12,-28 10,-38 C 18,-42 26,-44 34,-42 Z M 34,-42 C 26,-26 16,-12 4,-2 L -4,-10 C 8,-22 20,-34 34,-42 Z","evenOdd":false},{"id":"oak-leaf","name":"Oak Leaf","pathData":"M 0,-44 C 10,-44 12,-32 8,-26 C 18,-28 24,-20 18,-12 C 28,-12 32,-2 22,6 C 30,10 26,20 14,20 C 18,28 8,34 4,28 L 4,44 L -4,44 L -4,28 C -8,34 -18,28 -14,20 C -26,20 -30,10 -22,6 C -32,-2 -28,-12 -18,-12 C -24,-20 -18,-28 -8,-26 C -12,-32 -10,-44 0,-44 Z","evenOdd":false},{"id":"acorn","name":"Acorn","pathData":"M -4,-44 L 4,-44 L 4,-32 C 18,-30 28,-22 30,-10 L -30,-10 C -28,-22 -18,-30 -4,-32 Z M -24,-4 L 24,-4 C 24,16 14,32 0,44 C -14,32 -24,16 -24,-4 Z","evenOdd":false},{"id":"palm-tree","name":"Palm Tree","pathData":"M -6,42 L -2,12 C 0,-2 -2,-12 -6,-18 C -16,-16 -28,-12 -38,-4 C -32,-18 -20,-26 -6,-24 C -20,-32 -30,-34 -42,-30 C -28,-42 -12,-42 0,-30 C 12,-42 28,-42 42,-30 C 30,-34 20,-32 6,-24 C 20,-26 32,-18 38,-4 C 28,-12 16,-16 6,-18 C 4,-8 6,4 8,24 L 12,42 Z","evenOdd":false},{"id":"wheat-sheaf","name":"Wheat Sheaf","pathData":"M -6,42 L -2,10 C -14,4 -22,-6 -26,-20 L -18,-14 C -16,-24 -12,-34 -4,-42 L -2,-26 L 0,-44 L 2,-26 L 4,-42 C 12,-34 16,-24 18,-14 L 26,-20 C 22,-6 14,4 2,10 L 6,42 Z M -14,16 L 14,16 L 12,24 L -12,24 Z","evenOdd":false},{"id":"flame","name":"Flame","pathData":"M 0,-44 C 12,-28 28,-16 28,6 C 28,26 16,42 0,42 C -16,42 -28,26 -28,6 C -28,-8 -18,-20 -12,-28 C -14,-16 -10,-10 -6,-8 C -10,-22 -6,-34 0,-44 Z M 0,4 C -6,12 -10,20 -6,28 C -4,32 4,32 6,28 C 10,20 6,12 0,4 Z","evenOdd":true},{"id":"atom","name":"Atom / Orbitals","pathData":"M 0,-8 A 8,8 0 1,0 0,8 A 8,8 0 1,0 0,-8 Z M -42,0 C -42,-16 -22,-22 0,-22 C 22,-22 42,-16 42,0 C 42,16 22,22 0,22 C -22,22 -42,16 -42,0 Z M -36,0 C -36,10 -18,16 0,16 C 18,16 36,10 36,0 C 36,-10 18,-16 0,-16 C -18,-16 -36,-10 -36,0 Z M -16,-36 C -2,-44 16,-30 26,-12 C 36,6 38,28 24,36 C 10,44 -8,30 -18,12 C -28,-6 -30,-28 -16,-36 Z M -13,-31 C -22,-26 -22,-6 -13,9 C -4,24 12,36 21,31 C 30,26 30,6 21,-9 C 12,-24 -4,-36 -13,-31 Z","evenOdd":true},{"id":"lyre","name":"Lyre","pathData":"M -28,-38 L -18,-38 C -20,-22 -22,-6 -18,6 L -12,6 L -12,-24 L -6,-24 L -6,6 L 6,6 L 6,-24 L 12,-24 L 12,6 L 18,6 C 22,-6 20,-22 18,-38 L 28,-38 C 34,-12 30,18 18,30 L 18,40 L -18,40 L -18,30 C -30,18 -34,-12 -28,-38 Z M -18,16 L 18,16 C 18,22 12,28 0,28 C -12,28 -18,22 -18,16 Z","evenOdd":true},{"id":"diya-lamp","name":"Lamp / Diya","pathData":"M 0,-40 C 8,-28 12,-18 4,-8 C 2,-14 -2,-14 -4,-8 C -12,-18 -8,-28 0,-40 Z M -38,0 C -22,6 -10,4 0,0 C 10,4 22,6 38,0 C 32,20 18,32 0,34 C -18,32 -32,20 -38,0 Z M -18,36 L 18,36 L 14,44 L -14,44 Z","evenOdd":false},{"id":"bell","name":"Bell","pathData":"M -6,-42 L 6,-42 L 6,-34 C 22,-30 28,-14 28,8 L 38,24 L 38,30 L -38,30 L -38,24 L -28,8 C -28,-14 -22,-30 -6,-34 Z M -10,34 A 10,10 0 0,0 10,34 Z","evenOdd":false},{"id":"lantern","name":"Lantern","pathData":"M -10,-42 L 10,-42 L 10,-32 L 22,-22 L 22,22 L 12,32 L 12,42 L -12,42 L -12,32 L -22,22 L -22,-22 L -10,-32 Z M -14,-16 L 14,-16 L 14,18 L -14,18 Z M -6,-4 C -6,2 -2,8 0,10 C 2,8 6,2 6,-4 C 6,-8 0,-12 0,-12 C 0,-12 -6,-8 -6,-4 Z","evenOdd":true},{"id":"laurel-crown","name":"Laurel Crown","pathData":"M -36,16 C -38,0 -30,-20 -16,-30 L -10,-16 L -18,-10 C -24,0 -24,10 -18,16 C -10,24 10,24 18,16 C 24,10 24,0 18,-10 L 10,-16 L 16,-30 C 30,-20 38,0 36,16 C 28,32 -28,32 -36,16 Z M -32,-4 L -40,-16 L -28,-14 Z M 32,-4 L 40,-16 L 28,-14 Z M -26,12 L -36,2 L -24,4 Z M 26,12 L 36,2 L 24,4 Z","evenOdd":false},{"id":"diadem","name":"Diadem","pathData":"M -40,24 L -32,2 L -16,14 L 0,-22 L 16,14 L 32,2 L 40,24 Z M -40,30 L 40,30 L 40,38 L -40,38 Z M 0,-42 A 6,6 0 1,0 0,-30 A 6,6 0 1,0 0,-42 Z","evenOdd":false},{"id":"sun-crown","name":"Sun Crown","pathData":"M -36,24 L -40,-2 L -24,10 L -22,-18 L -8,4 L 0,-30 L 8,4 L 22,-18 L 24,10 L 40,-2 L 36,24 Z M -36,30 L 36,30 L 36,38 L -36,38 Z","evenOdd":false},{"id":"infinity","name":"Infinity Loop","pathData":"M -22,-20 C -36,-20 -44,-10 -44,0 C -44,10 -36,20 -22,20 C -10,20 -4,10 0,4 C 4,10 10,20 22,20 C 36,20 44,10 44,0 C 44,-10 36,-20 22,-20 C 10,-20 4,-10 0,-4 C -4,-10 -10,-20 -22,-20 Z M -22,-10 C -14,-10 -10,-4 -6,0 C -10,4 -14,10 -22,10 C -30,10 -34,6 -34,0 C -34,-6 -30,-10 -22,-10 Z M 22,-10 C 30,-10 34,-6 34,0 C 34,6 30,10 22,10 C 14,10 10,4 6,0 C 10,-4 14,-10 22,-10 Z","evenOdd":true},{"id":"interlocking-rings","name":"Interlocking Rings","pathData":"M -14,-28 A 28,28 0 1,0 -14,28 A 28,28 0 1,0 -14,-28 Z M -14,-19 A 19,19 0 1,1 -14,19 A 19,19 0 1,1 -14,-19 Z M 14,-28 A 28,28 0 1,0 14,28 A 28,28 0 1,0 14,-28 Z M 14,-19 A 19,19 0 1,1 14,19 A 19,19 0 1,1 14,-19 Z","evenOdd":true},{"id":"double-chevron","name":"Double Chevron","pathData":"M -40,8 L 0,-28 L 40,8 L 40,-6 L 0,-42 L -40,-6 Z M -40,40 L 0,4 L 40,40 L 40,26 L 0,-10 L -40,26 Z","evenOdd":false},{"id":"spiral","name":"Spiral / Swirl","pathData":"M 0,-42 C 24,-42 42,-24 42,0 C 42,24 24,42 0,42 C -22,42 -36,26 -36,6 C -36,-12 -22,-26 -4,-26 C 12,-26 24,-14 24,2 C 24,14 14,24 2,24 C -8,24 -16,16 -16,6 C -16,-2 -10,-8 -2,-8 C 4,-8 8,-4 8,2 L 0,2 C 0,0 -2,0 -2,0 C -6,0 -8,2 -8,6 C -8,12 -4,16 2,16 C 10,16 16,10 16,2 C 16,-10 8,-18 -4,-18 C -18,-18 -28,-8 -28,6 C -28,22 -16,34 0,34 C 20,34 34,20 34,0 C 34,-20 20,-34 0,-34 Z","evenOdd":false},{"id":"crossed-keys","name":"Crossed Keys","pathData":"M -28,-38 A 14,14 0 1,0 -10,-20 L 28,18 L 22,24 L 32,34 L 38,28 L 42,32 L 32,42 L 24,34 L 18,40 L 12,34 L 18,28 L -16,-6 A 14,14 0 0,0 -28,-38 Z M -28,-30 A 6,6 0 1,1 -28,-18 A 6,6 0 1,1 -28,-30 Z M 28,-38 A 14,14 0 1,1 10,-20 L -28,18 L -22,24 L -32,34 L -38,28 L -42,32 L -32,42 L -24,34 L -18,40 L -12,34 L -18,28 L 16,-6 A 14,14 0 0,1 28,-38 Z M 28,-30 A 6,6 0 1,0 28,-18 A 6,6 0 1,0 28,-30 Z","evenOdd":true},{"id":"wheel","name":"Ship / Dharma Wheel","pathData":"M 0,-42 A 42,42 0 1,0 0,42 A 42,42 0 1,0 0,-42 Z M 0,-32 A 32,32 0 1,1 0,32 A 32,32 0 1,1 0,-32 Z M 0,-10 A 10,10 0 1,0 0,10 A 10,10 0 1,0 0,-10 Z M 0,-4 A 4,4 0 1,1 0,4 A 4,4 0 1,1 0,-4 Z M -2.5,-8.0 L -2.5,-34.0 L 2.5,-34.0 L 2.5,-8.0 Z M 3.9,-7.4 L 22.3,-25.8 L 25.8,-22.3 L 7.4,-3.9 Z M 8.0,-2.5 L 34.0,-2.5 L 34.0,2.5 L 8.0,2.5 Z M 7.4,3.9 L 25.8,22.3 L 22.3,25.8 L 3.9,7.4 Z M 2.5,8.0 L 2.5,34.0 L -2.5,34.0 L -2.5,8.0 Z M -3.9,7.4 L -22.3,25.8 L -25.8,22.3 L -7.4,3.9 Z M -8.0,2.5 L -34.0,2.5 L -34.0,-2.5 L -8.0,-2.5 Z M -7.4,-3.9 L -25.8,-22.3 L -22.3,-25.8 L -3.9,-7.4 Z","evenOdd":true},{"id":"crossed-swords","name":"Crossed Swords","pathData":"M -36,-42 L -24,-34 L 18,8 L 28,0 L 34,6 L 26,14 L 38,26 L 42,24 L 44,32 L 36,34 L 34,42 L 26,40 L 28,34 L 16,22 L 8,30 L 2,24 L 10,16 L -32,-26 Z M 36,-42 L 32,-26 L -10,16 L -2,24 L -8,30 L -16,22 L -28,34 L -26,40 L -34,42 L -36,34 L -44,32 L -42,24 L -38,26 L -26,14 L -34,6 L -28,0 L -18,8 L 24,-34 Z","evenOdd":false},{"id":"bow-arrow","name":"Bow & Arrow","pathData":"M -14,-42 C 18,-32 32,-16 32,0 C 32,16 18,32 -14,42 L -18,34 C 8,24 22,12 22,0 C 22,-12 8,-24 -18,-34 Z M -14,-36 L -10,-36 L -10,36 L -14,36 Z M -42,-3 L 26,-3 L 26,-11 L 44,0 L 26,11 L 26,3 L -42,3 Z","evenOdd":false},{"id":"battle-axe","name":"Heraldic Axe","pathData":"M -4,-44 L 4,-44 L 4,44 L -4,44 Z M 4,-30 C 16,-30 28,-36 38,-40 C 44,-22 44,-2 38,16 C 28,12 16,6 4,6 Z M -4,-20 L -18,-26 L -14,-12 L -18,2 L -4,-4 Z","evenOdd":false},{"id":"chalice","name":"Chalice","pathData":"M -28,-40 L 28,-40 C 26,-14 18,2 6,8 L 6,28 L 22,34 L 22,42 L -22,42 L -22,34 L -6,28 L -6,8 C -18,2 -26,-14 -28,-40 Z M -18,-32 L 18,-32 C 16,-14 10,-4 0,-2 C -10,-4 -16,-14 -18,-32 Z","evenOdd":true},{"id":"sun-moon","name":"Sun & Moon","pathData":"M -6,-38 A 34,34 0 1,0 -6,38 C -20,30 -28,16 -28,0 C -28,-16 -20,-30 -6,-38 Z M 18,-20 L 22,-8 L 34,-12 L 26,-2 L 38,2 L 26,6 L 34,16 L 22,12 L 18,24 L 14,12 L 2,16 L 10,6 L -2,2 L 10,-2 L 2,-12 L 14,-8 Z","evenOdd":false},{"id":"globe","name":"Globe","pathData":"M 0,-42 A 42,42 0 1,0 0,42 A 42,42 0 1,0 0,-42 Z M 0,-34 A 34,34 0 1,1 0,34 A 34,34 0 1,1 0,-34 Z M -36,-3 L 36,-3 L 36,3 L -36,3 Z M -3,-36 L 3,-36 L 3,36 L -3,36 Z M -28,-18 C -14,-10 14,-10 28,-18 L 28,-12 C 14,-4 -14,-4 -28,-12 Z M -28,12 C -14,4 14,4 28,12 L 28,18 C 14,10 -14,10 -28,18 Z","evenOdd":true}],"palette":[{"name":"Crimson Red","hex":"#D92626"},{"name":"Maroon","hex":"#7A1C24"},{"name":"Saffron Orange","hex":"#F97316"},{"name":"Gold","hex":"#FACC15"},{"name":"Emerald Green","hex":"#15803D"},{"name":"Forest Green","hex":"#064E3B"},{"name":"Teal","hex":"#0D9488"},{"name":"Sky Blue","hex":"#38BDF8"},{"name":"Royal Blue","hex":"#1D4ED8"},{"name":"Navy Blue","hex":"#0F1E4A"},{"name":"Deep Purple","hex":"#6D28D9"},{"name":"Pure White","hex":"#FFFFFF"},{"name":"Silver Gray","hex":"#CBD5E1"},{"name":"Obsidian Black","hex":"#111827"}],"aspects":[{"key":"3:2","label":"3:2 (Standard)","w":900,"h":600},{"key":"2:1","label":"2:1 (Wide)","w":1000,"h":500},{"key":"5:3","label":"5:3 (Classic)","w":1000,"h":600},{"key":"1:1","label":"1:1 (Square)","w":600,"h":600},{"key":"16:9","label":"16:9 (Widescreen)","w":960,"h":540}],"layouts":[{"key":"solid","label":"Solid Background","slots":["Background"],"description":"Single solid color background"},{"key":"h-bicolor","label":"Two Horizontal Stripes","slots":["Top Stripe","Bottom Stripe"],"description":"Two equal horizontal stripes"},{"key":"v-bicolor","label":"Two Vertical Stripes","slots":["Left Stripe","Right Stripe"],"description":"Two equal vertical stripes"},{"key":"h-tricolor","label":"Three Horizontal Stripes","slots":["Top Stripe","Middle Stripe","Bottom Stripe"],"description":"Three equal horizontal stripes"},{"key":"v-tricolor","label":"Three Vertical Stripes","slots":["Left Stripe","Center Stripe","Right Stripe"],"description":"Three equal vertical stripes"},{"key":"wide-h-center","label":"Wide Center Horizontal Stripe","slots":["Top Stripe","Wide Middle Stripe","Bottom Stripe"],"description":"Three horizontal stripes with a double-height middle stripe"},{"key":"wide-v-center","label":"Wide Center Vertical Stripe","slots":["Left Stripe","Wide Center Stripe","Right Stripe"],"description":"Three vertical stripes with a double-width center stripe"},{"key":"left-band-split","label":"Left Bar & Two Stripes","slots":["Left Vertical Bar","Top-Right Stripe","Bottom-Right Stripe"],"description":"Vertical bar on the left with two horizontal stripes on the right"},{"key":"five-h-stripes","label":"Five Horizontal Stripes","slots":["Stripe 1 (Top)","Stripe 2","Stripe 3 (Middle)","Stripe 4","Stripe 5 (Bottom)"],"description":"Five equal horizontal stripes"},{"key":"canton","label":"Top-Left Corner Box","slots":["Background","Top-Left Box"],"description":"Solid background with a rectangular box in the top-left corner"},{"key":"nordic","label":"Off-Center Cross","slots":["Background","Cross"],"description":"Cross shifted toward the left side"},{"key":"cross","label":"Centered Cross","slots":["Background","Cross"],"description":"Cross centered in the middle"},{"key":"saltire","label":"Diagonal X Cross","slots":["Background","Diagonal Cross"],"description":"Corner-to-corner diagonal X cross"},{"key":"diagonal","label":"Diagonal Split (Upward)","slots":["Top-Left Triangle","Bottom-Right Triangle"],"description":"Two triangles split from bottom-left to top-right"},{"key":"diagonal-tl-br","label":"Diagonal Split (Downward)","slots":["Top-Right Triangle","Bottom-Left Triangle"],"description":"Two triangles split from top-left to bottom-right"},{"key":"diagonal-stripe-bl-tr","label":"Diagonal Stripe (Upward)","slots":["Background","Diagonal Stripe"],"description":"Diagonal band from bottom-left to top-right"},{"key":"diagonal-stripe-tl-br","label":"Diagonal Stripe (Downward)","slots":["Background","Diagonal Stripe"],"description":"Diagonal band from top-left to bottom-right"},{"key":"diagonal-3-bl-tr","label":"Three Diagonal Stripes","slots":["Top-Left Triangle","Center Diagonal Stripe","Bottom-Right Triangle"],"description":"Three diagonal bands from bottom-left to top-right"},{"key":"diagonal-quarters","label":"Four Diagonal Triangles","slots":["Top Triangle","Right Triangle","Bottom Triangle","Left Triangle"],"description":"Four triangles meeting at the center"},{"key":"quartered","label":"Four Quarters","slots":["Top-Left","Top-Right","Bottom-Left","Bottom-Right"],"description":"Four equal rectangular quarters"},{"key":"chevron","label":"Left Triangle & Stripes","slots":["Left Triangle","Top Stripe","Middle Stripe","Bottom Stripe"],"description":"Triangle on the left over three horizontal stripes"}],"presets":[{"key":"tricolor-star","label":"Three Stripes & Star"},{"key":"nordic","label":"Off-Center Cross"},{"key":"canton-sun","label":"Corner Sun"},{"key":"chevron-crescent","label":"Triangle & Crescent"},{"key":"palestine","label":"Palestine-Style"},{"key":"blank","label":"Blank Background"}]};
+  const SYMBOLS = DATA.symbols;
+  const SYM_BY_ID = Object.fromEntries(SYMBOLS.map(s => [s.id, s]));
+  const PALETTE = DATA.palette;
+  const ASPECTS = DATA.aspects;
+  const LAYOUTS = DATA.layouts;
+  const LAYOUT_BY_KEY = Object.fromEntries(LAYOUTS.map(l => [l.key, l]));
+  const PRESETS = DATA.presets;
+  const CATEGORIES = ["All", "Stars & Sky", "Nature", "Heraldry", "Animals", "Objects"];
+  const STORAGE_KEY = "vexilla_saved_flags_v1";
+
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function normHex(h) {
+    const s = String(h || "").trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(s)) return "#" + s.split("").map(c => c + c).join("").toUpperCase();
+    if (/^[0-9a-fA-F]{6}$/.test(s)) return "#" + s.toUpperCase();
+    return null;
+  }
+  function colorName(hex) {
+    const nh = (normHex(hex) || hex || "").toUpperCase();
+    const hit = PALETTE.find(p => p.hex.toUpperCase() === nh);
+    return hit ? hit.name : nh;
+  }
+  function lum(hex) {
+    const n = normHex(hex) || "#000000";
+    const rgb = [1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16) / 255)
+      .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+  function contrastRatio(a, b) {
+    const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function symbolCategory(id) {
+    if (id.startsWith("star") || id.startsWith("sun") || ["crescent","disc","ring","compass-rose","snowflake","globe","bolt"].includes(id)) return "Stars & Sky";
+    if (["leaf","olive-branch","tree","mountain","wave","lotus","rose","sunflower","daisy","sakura","tulip","hibiscus","clover","iris","chrysanthemum","oak-leaf","acorn","palm-tree","wheat-sheaf","flame","nautilus","feather"].includes(id)) return "Nature";
+    if (["shield","crown","laurel-crown","diadem","sun-crown","fleur-de-lis","sword","crossed-swords","bow-arrow","battle-axe","crossed-arrows","trident","greek-cross","maltese-cross","saltire-cross","castle-tower","laurel-wreath","scales","double-chevron"].includes(id)) return "Heraldry";
+    if (["dove","cat","eagle","lion","tiger","wolf","stag","falcon","horse","dragon","phoenix","owl","butterfly","bull","cow"].includes(id)) return "Animals";
+    return "Objects";
+  }
+
+  function defaultState() {
+    const id = uid();
+    return {
+      title: "Republic of Dawn",
+      aspect: "2:3",
+      layout: "h-tricolor",
+      colors: ["#0F172A", "#F8FAFC", "#0284C7", "#FACC15", "#15803D"],
+      outerBorder: false,
+      outerBorderColor: "#0F172A",
+      royalBorder: false,
+      crestRing: false,
+      accentColor: "#FACC15",
+      lore: "",
+      symbols: [{ id, type: "star-8", color: "#FACC15", x: 50, y: 50, size: 18, rotation: 0, flipH: false }],
+      selectedSymbolId: id
+    };
+  }
+
+  let state = defaultState();
+  let undoStack = [];
+  let redoStack = [];
+  let selectedCategory = "All";
+  let openMenuSymId = null;
+  let pendingConfirm = null;
+
+  let announceTimer = null;
+  function announce(msg) {
+    const lr = document.getElementById("liveRegion");
+    lr.textContent = "";
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => { lr.textContent = msg; }, 60);
+  }
+  function pushUndo() {
+    undoStack.push(clone(state));
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack = [];
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons() {
+    document.getElementById("undoBtn").disabled = undoStack.length === 0;
+    document.getElementById("redoBtn").disabled = redoStack.length === 0;
+  }
+  function aspectDims() {
+    const a = ASPECTS.find(x => x.key === state.aspect) || ASPECTS[0];
+    return { w: a.w, h: a.h };
+  }
+
+  function buildFlagSvgString() {
+    const { w, h } = aspectDims();
+    const c = state.colors;
+    const c0 = c[0] || "#0F172A", c1 = c[1] || "#FFFFFF", c2 = c[2] || "#0284C7", c3 = c[3] || "#FACC15", c4 = c[4] || "#15803D";
+    let body = "";
+    switch (state.layout) {
+      case "solid": body = `<rect width="${w}" height="${h}" fill="${c0}"/>`; break;
+      case "h-bicolor": body = `<rect width="${w}" height="${h/2}" fill="${c0}"/><rect y="${h/2}" width="${w}" height="${h/2}" fill="${c1}"/>`; break;
+      case "v-bicolor": body = `<rect width="${w/2}" height="${h}" fill="${c0}"/><rect x="${w/2}" width="${w/2}" height="${h}" fill="${c1}"/>`; break;
+      case "h-tricolor": body = `<rect width="${w}" height="${h/3}" fill="${c0}"/><rect y="${h/3}" width="${w}" height="${h/3}" fill="${c1}"/><rect y="${2*h/3}" width="${w}" height="${h/3}" fill="${c2}"/>`; break;
+      case "v-tricolor": body = `<rect width="${w/3}" height="${h}" fill="${c0}"/><rect x="${w/3}" width="${w/3}" height="${h}" fill="${c1}"/><rect x="${2*w/3}" width="${w/3}" height="${h}" fill="${c2}"/>`; break;
+      case "wide-h-center": body = `<rect width="${w}" height="${h/4}" fill="${c0}"/><rect y="${h/4}" width="${w}" height="${h/2}" fill="${c1}"/><rect y="${3*h/4}" width="${w}" height="${h/4}" fill="${c2}"/>`; break;
+      case "wide-v-center": body = `<rect width="${w/4}" height="${h}" fill="${c0}"/><rect x="${w/4}" width="${w/2}" height="${h}" fill="${c1}"/><rect x="${3*w/4}" width="${w/4}" height="${h}" fill="${c2}"/>`; break;
+      case "left-band-split": body = `<rect width="${w/3}" height="${h}" fill="${c0}"/><rect x="${w/3}" width="${2*w/3}" height="${h/2}" fill="${c1}"/><rect x="${w/3}" y="${h/2}" width="${2*w/3}" height="${h/2}" fill="${c2}"/>`; break;
+      case "five-h-stripes":
+        body = [c0,c1,c2,c3,c4].map((col,i) => `<rect y="${i*h/5}" width="${w}" height="${h/5+0.5}" fill="${col}"/>`).join(""); break;
+      case "canton": body = `<rect width="${w}" height="${h}" fill="${c0}"/><rect width="${w*0.44}" height="${h/2}" fill="${c1}"/>`; break;
+      case "nordic":
+        body = `<rect width="${w}" height="${h}" fill="${c0}"/><rect x="${w*0.28}" width="${h*0.18}" height="${h}" fill="${c1}"/><rect y="${h*0.41}" width="${w}" height="${h*0.18}" fill="${c1}"/>`; break;
+      case "cross":
+        body = `<rect width="${w}" height="${h}" fill="${c0}"/><rect x="${w/2-h*0.09}" width="${h*0.18}" height="${h}" fill="${c1}"/><rect y="${h*0.41}" width="${w}" height="${h*0.18}" fill="${c1}"/>`; break;
+      case "saltire":
+        body = `<rect width="${w}" height="${h}" fill="${c0}"/><line x1="0" y1="0" x2="${w}" y2="${h}" stroke="${c1}" stroke-width="${h*0.18}"/><line x1="${w}" y1="0" x2="0" y2="${h}" stroke="${c1}" stroke-width="${h*0.18}"/>`; break;
+      case "diagonal": body = `<rect width="${w}" height="${h}" fill="${c1}"/><polygon points="0,0 ${w},0 0,${h}" fill="${c0}"/>`; break;
+      case "diagonal-tl-br": body = `<rect width="${w}" height="${h}" fill="${c1}"/><polygon points="0,0 ${w},0 ${w},${h}" fill="${c0}"/>`; break;
+      case "diagonal-stripe-bl-tr":
+        body = `<rect width="${w}" height="${h}" fill="${c0}"/><line x1="0" y1="${h}" x2="${w}" y2="0" stroke="${c1}" stroke-width="${h*0.24}"/>`; break;
+      case "diagonal-stripe-tl-br":
+        body = `<rect width="${w}" height="${h}" fill="${c0}"/><line x1="0" y1="0" x2="${w}" y2="${h}" stroke="${c1}" stroke-width="${h*0.24}"/>`; break;
+      case "diagonal-3-bl-tr":
+        body = `<polygon points="0,0 ${w},0 0,${h}" fill="${c0}"/><polygon points="${w},0 ${w},${h} 0,${h}" fill="${c2}"/><line x1="0" y1="${h}" x2="${w}" y2="0" stroke="${c1}" stroke-width="${h*0.24}"/>`; break;
+      case "diagonal-quarters":
+        body = `<polygon points="0,0 ${w},0 ${w/2},${h/2}" fill="${c0}"/><polygon points="${w},0 ${w},${h} ${w/2},${h/2}" fill="${c1}"/><polygon points="0,${h} ${w},${h} ${w/2},${h/2}" fill="${c2}"/><polygon points="0,0 0,${h} ${w/2},${h/2}" fill="${c3}"/>`; break;
+      case "quartered":
+        body = `<rect width="${w/2}" height="${h/2}" fill="${c0}"/><rect x="${w/2}" width="${w/2}" height="${h/2}" fill="${c1}"/><rect y="${h/2}" width="${w/2}" height="${h/2}" fill="${c2}"/><rect x="${w/2}" y="${h/2}" width="${w/2}" height="${h/2}" fill="${c3}"/>`; break;
+      case "chevron":
+        body = `<rect width="${w}" height="${h/3}" fill="${c1}"/><rect y="${h/3}" width="${w}" height="${h/3}" fill="${c2}"/><rect y="${2*h/3}" width="${w}" height="${h/3}" fill="${c3}"/><polygon points="0,0 ${w*0.42},${h/2} 0,${h}" fill="${c0}"/>`; break;
+      default: body = `<rect width="${w}" height="${h}" fill="${c0}"/>`;
+    }
+
+    if (state.royalBorder) {
+      body += `<rect x="${h*0.04}" y="${h*0.04}" width="${w-h*0.08}" height="${h*0.92}" fill="none" stroke="${state.accentColor}" stroke-width="${h*0.025}"/>`;
+    }
+    if (state.crestRing) {
+      body += `<circle cx="${w/2}" cy="${h/2}" r="${h*0.24}" fill="none" stroke="${state.accentColor}" stroke-width="${h*0.025}"/>`;
+    }
+
+    for (const s of state.symbols) {
+      const meta = SYM_BY_ID[s.type] || SYMBOLS[0];
+      const cx = (s.x / 100) * w;
+      const cy = (s.y / 100) * h;
+      const sc = (s.size / 100) * (Math.min(w, h) / 50);
+      const sx = s.flipH ? -sc : sc;
+      const rule = meta.evenOdd ? ' fill-rule="evenodd"' : "";
+      body += `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${s.rotation || 0}) scale(${sx.toFixed(3)},${sc.toFixed(3)})"><path d="${meta.pathData}" fill="${s.color}"${rule}/></g>`;
+    }
+
+    if (state.outerBorder) {
+      body += `<rect x="4" y="4" width="${w-8}" height="${h-8}" fill="none" stroke="${state.outerBorderColor}" stroke-width="8"/>`;
+    }
+    return body;
+  }
+
+  function describeFlag() {
+    const l = LAYOUT_BY_KEY[state.layout] || LAYOUTS[0];
+    const parts = [`${state.title || "Untitled"}: ${state.aspect} flag with ${l.label.toLowerCase()}.`];
+    const slotDesc = l.slots.map((name, i) => `${name.toLowerCase()} in ${colorName(state.colors[i] || "#FFFFFF")}`);
+    parts.push("Colors: " + slotDesc.join(", ") + ".");
+    if (state.symbols.length) {
+      const sDesc = state.symbols.map(s => `${colorName(s.color)} ${(SYM_BY_ID[s.type] || SYMBOLS[0]).name}`);
+      parts.push(`Symbols (${state.symbols.length}): ` + sDesc.join(", ") + ".");
+    } else {
+      parts.push("No symbols.");
+    }
+    return parts.join(" ");
+  }
+
+  function renderPreview() {
+    const { w, h } = aspectDims();
+    const svg = document.getElementById("flagSvg");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = buildFlagSvgString();
+    const desc = describeFlag();
+    svg.setAttribute("aria-label", desc);
+    document.getElementById("summaryText").textContent = desc;
+
+    const warnings = [];
+    for (const s of state.symbols) {
+      const r = contrastRatio(s.color, state.colors[0] || "#FFFFFF");
+      if (r < 2.2) warnings.push(`${colorName(s.color)} ${(SYM_BY_ID[s.type]||SYMBOLS[0]).name} has low contrast (${r.toFixed(1)}:1) against the primary field.`);
+    }
+    const cb = document.getElementById("contrastBox");
+    if (warnings.length) { cb.hidden = false; cb.textContent = "Contrast Warning: " + warnings.join(" "); }
+    else cb.hidden = true;
+
+    document.getElementById("tabSymbols").textContent = `Symbols (${state.symbols.length})`;
+  }
+
+  function renderColorDropdownControl(container, label, currentHex, onChange) {
+    container.innerHTML = "";
+    const lbl = document.createElement("label");
+    lbl.textContent = label;
+    const row = document.createElement("div");
+    row.className = "color-row";
+    const sw = document.createElement("div");
+    sw.className = "swatch";
+    sw.style.background = currentHex;
+    const sel = document.createElement("select");
+    const match = PALETTE.find(p => p.hex.toUpperCase() === (normHex(currentHex) || "").toUpperCase());
+    if (!match) {
+      const opt = document.createElement("option");
+      opt.value = currentHex; opt.textContent = `Custom (${currentHex})`; opt.selected = true;
+      sel.appendChild(opt);
+    }
+    PALETTE.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.hex; opt.textContent = `${p.name} (${p.hex})`;
+      if (match && match.hex === p.hex) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const hexInput = document.createElement("input");
+    hexInput.type = "text"; hexInput.value = currentHex; hexInput.maxLength = 7;
+    hexInput.setAttribute("aria-label", `${label} hex code`);
+    hexInput.style.marginTop = "6px";
+    sel.addEventListener("change", () => { onChange(sel.value); });
+    hexInput.addEventListener("input", () => {
+      const n = normHex(hexInput.value);
+      if (n) { sw.style.background = n; onChange(n, true); }
+    });
+    row.appendChild(sw);
+    row.appendChild(sel);
+    container.appendChild(lbl);
+    container.appendChild(row);
+    container.appendChild(hexInput);
+  }
+
+  function renderControls() {
+    document.getElementById("flagTitle").value = state.title;
+    document.getElementById("loreInput").value = state.lore;
+    document.getElementById("outerBorderChk").checked = state.outerBorder;
+    document.getElementById("royalBorderChk").checked = state.royalBorder;
+    document.getElementById("crestRingChk").checked = state.crestRing;
+
+    const ac = document.getElementById("aspectChips");
+    ac.innerHTML = "";
+    ASPECTS.forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip";
+      b.textContent = a.label;
+      b.setAttribute("aria-pressed", String(state.aspect === a.key));
+      b.addEventListener("click", () => {
+        pushUndo(); state.aspect = a.key; renderAll(); announce(`Aspect ratio set to ${a.label}.`);
+      });
+      ac.appendChild(b);
+    });
+
+    const ls = document.getElementById("layoutSelect");
+    ls.innerHTML = LAYOUTS.map(l => `<option value="${l.key}" ${l.key === state.layout ? "selected" : ""}>${l.label}</option>`).join("");
+    document.getElementById("layoutDesc").textContent = (LAYOUT_BY_KEY[state.layout] || LAYOUTS[0]).description;
+
+    const obw = document.getElementById("outerBorderColorWrap");
+    obw.hidden = !state.outerBorder;
+    if (state.outerBorder) renderColorDropdownControl(obw, "Outer Border Color", state.outerBorderColor, (h, silent) => {
+      if (!silent) pushUndo(); state.outerBorderColor = h; renderPreview(); if (!silent) renderControls();
+    });
+    renderColorDropdownControl(document.getElementById("accentColorWrap"), "Accent Color", state.accentColor, (h, silent) => {
+      if (!silent) pushUndo(); state.accentColor = h; renderPreview(); if (!silent) renderControls();
+    });
+
+    const pc = document.getElementById("panelColors");
+    pc.innerHTML = "";
+    const lSpec = LAYOUT_BY_KEY[state.layout] || LAYOUTS[0];
+    lSpec.slots.forEach((slotName, idx) => {
+      const card = document.createElement("div");
+      card.className = "slot-card";
+      renderColorDropdownControl(card, slotName, state.colors[idx] || "#FFFFFF", (h, silent) => {
+        if (!silent) pushUndo();
+        state.colors[idx] = h;
+        renderPreview();
+        if (!silent) { announce(`${slotName} set to ${colorName(h)}.`); renderControls(); }
+      });
+      pc.appendChild(card);
+    });
+
+    renderLayers();
+    renderLayerEditor();
+    renderSaved();
+  }
+
+  function renderSymbolPicker() {
+    const q = document.getElementById("symbolSearch").value.trim().toLowerCase();
+    document.getElementById("clearSearchBtn").hidden = !q;
+    const filtered = SYMBOLS.filter(m => {
+      const matchQ = !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
+      const matchC = selectedCategory === "All" || symbolCategory(m.id) === selectedCategory;
+      return matchQ && matchC;
+    });
+    document.getElementById("symbolCount").textContent = `Showing ${filtered.length} of ${SYMBOLS.length} symbols`;
+    const grid = document.getElementById("symbolGrid");
+    grid.innerHTML = "";
+    filtered.forEach(m => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "sym-btn";
+      btn.setAttribute("aria-label", `Add ${m.name}`);
+      const rule = m.evenOdd ? ' fill-rule="evenodd"' : "";
+      btn.innerHTML = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="${m.pathData}"${rule}/></svg><span>${m.name}</span>`;
+      btn.addEventListener("click", () => {
+        pushUndo();
+        const ns = { id: uid(), type: m.id, color: "#FACC15", x: 50, y: 50, size: 18, rotation: 0, flipH: false };
+        state.symbols.push(ns);
+        state.selectedSymbolId = ns.id;
+        renderAll();
+        announce(`Added ${m.name} as Layer ${state.symbols.length}.`);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderLayers() {
+    const wrap = document.getElementById("layersList");
+    wrap.innerHTML = "";
+    if (!state.symbols.length) {
+      wrap.innerHTML = `<p class="muted" style="margin:0">No symbols added yet. Choose any symbol above.</p>`;
+      return;
+    }
+    state.symbols.forEach((s, idx) => {
+      const meta = SYM_BY_ID[s.type] || SYMBOLS[0];
+      const title = `Layer ${idx + 1}: ${colorName(s.color)} ${meta.name}`;
+      const row = document.createElement("div");
+      row.className = "layer-row" + (state.selectedSymbolId === s.id ? " active" : "");
+
+      const selBtn = document.createElement("button");
+      selBtn.type = "button"; selBtn.className = "layer-select";
+      selBtn.textContent = title;
+      selBtn.addEventListener("click", () => {
+        state.selectedSymbolId = s.id; openMenuSymId = null; renderLayers(); renderLayerEditor();
+        announce(`Selected ${title}.`);
+      });
+
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button"; moreBtn.textContent = "⋮";
+      moreBtn.setAttribute("aria-label", `More actions for ${title}`);
+      moreBtn.setAttribute("aria-expanded", String(openMenuSymId === s.id));
+      moreBtn.addEventListener("click", () => {
+        openMenuSymId = (openMenuSymId === s.id) ? null : s.id;
+        renderLayers();
+      });
+
+      row.appendChild(selBtn);
+      row.appendChild(moreBtn);
+
+      if (openMenuSymId === s.id) {
+        const menu = document.createElement("div");
+        menu.className = "more-menu";
+        const mk = (label, disabled, fn, cls) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.textContent = label; b.disabled = disabled;
+          if (cls) b.className = cls;
+          b.addEventListener("click", () => { openMenuSymId = null; fn(); });
+          return b;
+        };
+        menu.appendChild(mk("Move Forward", idx >= state.symbols.length - 1, () => {
+          pushUndo();
+          [state.symbols[idx], state.symbols[idx+1]] = [state.symbols[idx+1], state.symbols[idx]];
+          renderAll();
+          announce(`Moved ${colorName(s.color)} ${meta.name} to Layer ${idx + 2} of ${state.symbols.length}.`);
+        }));
+        menu.appendChild(mk("Move Back", idx <= 0, () => {
+          pushUndo();
+          [state.symbols[idx], state.symbols[idx-1]] = [state.symbols[idx-1], state.symbols[idx]];
+          renderAll();
+          announce(`Moved ${colorName(s.color)} ${meta.name} to Layer ${idx} of ${state.symbols.length}.`);
+        }));
+        menu.appendChild(mk("Duplicate", false, () => {
+          pushUndo();
+          const cp = { ...clone(s), id: uid(), x: Math.min(95, s.x + 8) };
+          state.symbols.push(cp); state.selectedSymbolId = cp.id; renderAll();
+          announce(`Duplicated ${meta.name}.`);
+        }));
+        menu.appendChild(mk("Delete", false, () => {
+          openConfirm("Delete symbol layer?", `Remove "${title}" from your flag?`, () => {
+            pushUndo();
+            state.symbols = state.symbols.filter(x => x.id !== s.id);
+            if (state.selectedSymbolId === s.id) state.selectedSymbolId = state.symbols[state.symbols.length - 1]?.id || null;
+            renderAll(); announce(`Deleted ${meta.name}.`);
+          });
+        }, "danger"));
+        row.appendChild(menu);
+      }
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderLayerEditor() {
+    const ed = document.getElementById("layerEditor");
+    const s = state.symbols.find(x => x.id === state.selectedSymbolId);
+    if (!s) { ed.hidden = true; return; }
+    ed.hidden = false;
+    const meta = SYM_BY_ID[s.type] || SYMBOLS[0];
+    ed.innerHTML = `<h3 style="margin:0;font-size:1rem;">Edit Selected: ${meta.name}</h3>
+      <div id="symColorWrap"></div>
+      <div class="two-col">
+        <div><label for="symX">X Position (%)</label><input id="symX" type="number" min="0" max="100" value="${s.x}"></div>
+        <div><label for="symY">Y Position (%)</label><input id="symY" type="number" min="0" max="100" value="${s.y}"></div>
+        <div><label for="symSize">Size</label><input id="symSize" type="number" min="4" max="60" value="${s.size}"></div>
+        <div><label for="symRot">Rotation (°)</label><input id="symRot" type="number" min="0" max="360" value="${s.rotation || 0}"></div>
+      </div>
+      <label class="check-row"><input id="symFlip" type="checkbox" ${s.flipH ? "checked" : ""}> Flip Horizontally</label>`;
+
+    renderColorDropdownControl(document.getElementById("symColorWrap"), "Symbol Color", s.color, (h, silent) => {
+      if (!silent) pushUndo(); s.color = h; renderPreview(); if (!silent) renderLayers();
+    });
+    [["symX","x"],["symY","y"],["symSize","size"],["symRot","rotation"]].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener("input", e => {
+        s[key] = Number(e.target.value) || 0; renderPreview();
+      });
+    });
+    document.getElementById("symFlip").addEventListener("change", e => {
+      pushUndo(); s.flipH = e.target.checked; renderPreview();
+    });
+  }
+
+  function renderSaved() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const wrap = document.getElementById("savedWrap");
+    const el = document.getElementById("savedList");
+    wrap.hidden = list.length === 0;
+    el.innerHTML = "";
+    list.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = "saved-item";
+      const info = document.createElement("div");
+      info.innerHTML = `<strong>${item.title || "Untitled"}</strong><div class="muted">${item.aspect}, ${(LAYOUT_BY_KEY[item.layout]||LAYOUTS[0]).label}</div>`;
+      const btns = document.createElement("div");
+      btns.className = "actions-row";
+      const loadB = document.createElement("button");
+      loadB.type = "button"; loadB.className = "primary"; loadB.textContent = "Load";
+      loadB.addEventListener("click", () => {
+        pushUndo(); state = clone(item); renderAll(); announce(`Loaded ${item.title || "flag"}.`);
+      });
+      const delB = document.createElement("button");
+      delB.type = "button"; delB.className = "danger"; delB.textContent = "Delete";
+      delB.addEventListener("click", () => {
+        openConfirm("Delete saved flag?", `Remove "${item.title || "Untitled"}" from your browser?`, () => {
+          const updated = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          updated.splice(idx, 1);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+          renderSaved(); announce("Deleted saved flag.");
+        });
+      });
+      btns.appendChild(loadB); btns.appendChild(delB);
+      row.appendChild(info); row.appendChild(btns);
+      el.appendChild(row);
+    });
+  }
+
+  function openConfirm(title, msg, onOk) {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMsg").textContent = msg;
+    pendingConfirm = onOk;
+    document.getElementById("confirmDialog").showModal();
+  }
+
+  function applyPreset(key) {
+    pushUndo();
+    const map = {
+      "dawn": { title: "Republic of Dawn", layout: "h-tricolor", colors: ["#0F172A","#F8FAFC","#0284C7"], symbols: [{ id: uid(), type: "sun-16", color: "#FACC15", x: 50, y: 50, size: 18, rotation: 0, flipH: false }] },
+      "nordic-sea": { title: "Nordic Sea", layout: "nordic", colors: ["#0284C7","#FACC15","#FFFFFF"], symbols: [] },
+      "alpine": { title: "Alpine Banner", layout: "cross", colors: ["#B91C1C","#FFFFFF"], symbols: [] },
+      "emerald": { title: "Emerald Isle", layout: "v-tricolor", colors: ["#15803D","#FFFFFF","#F97316"], symbols: [{ id: uid(), type: "lotus", color: "#15803D", x: 50, y: 50, size: 16, rotation: 0, flipH: false }] },
+      "royal": { title: "Royal Crest", layout: "quartered", colors: ["#1E3A8A","#FACC15","#FACC15","#1E3A8A"], symbols: [{ id: uid(), type: "crown", color: "#FFFFFF", x: 50, y: 50, size: 22, rotation: 0, flipH: false }] },
+      "horizon": { title: "Golden Horizon", layout: "chevron", colors: ["#064E3B","#FACC15","#0F172A","#B91C1C"], symbols: [{ id: uid(), type: "star-5", color: "#FFFFFF", x: 16, y: 50, size: 15, rotation: 0, flipH: false }] }
+    };
+    const p = map[key];
+    if (p) state = { ...defaultState(), ...p, aspect: state.aspect };
+    else {
+      const l = LAYOUTS[Math.floor(Math.random()*LAYOUTS.length)];
+      state.title = (PRESETS.find(x => x.key === key)?.label || "Template Flag");
+      state.layout = l.key;
+    }
+    state.selectedSymbolId = state.symbols[0]?.id || null;
+    renderAll();
+    announce(`Applied template ${state.title}.`);
+  }
+
+  function downloadFile(name, blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportPng(widthPx) {
+    const { w, h } = aspectDims();
+    const heightPx = Math.round(widthPx * (h / w));
+    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}" viewBox="0 0 ${w} ${h}">${buildFlagSvgString()}</svg>`;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = widthPx; canvas.height = heightPx;
+      canvas.getContext("2d").drawImage(img, 0, 0, widthPx, heightPx);
+      canvas.toBlob(blob => {
+        downloadFile(`${(state.title||"flag").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${widthPx}px.png`, blob);
+        announce(`Downloaded PNG (${widthPx}px).`);
+      }, "image/png");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+  }
+
+  function setTab(idx) {
+    [["tabLayout","panelLayout"],["tabColors","panelColors"],["tabSymbols","panelSymbols"]].forEach(([t,p], i) => {
+      document.getElementById(t).setAttribute("aria-selected", String(i === idx));
+      document.getElementById(p).hidden = i !== idx;
+    });
+  }
+
+  function renderAll() { renderPreview(); renderControls(); updateHistoryButtons(); }
+
+  const tplSel = document.getElementById("templateSelect");
+  tplSel.innerHTML = `<option value="">Select a starter template…</option>` + PRESETS.map(p => `<option value="${p.key}">${p.label}</option>`).join("");
+  tplSel.addEventListener("change", () => { if (tplSel.value) { applyPreset(tplSel.value); tplSel.value = ""; } });
+
+  const catWrap = document.getElementById("categoryChips");
+  CATEGORIES.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = c;
+    b.setAttribute("aria-pressed", String(c === selectedCategory));
+    b.addEventListener("click", () => {
+      selectedCategory = c;
+      catWrap.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.textContent === c)));
+      renderSymbolPicker();
+    });
+    catWrap.appendChild(b);
+  });
+
+  document.getElementById("tabLayout").addEventListener("click", () => setTab(0));
+  document.getElementById("tabColors").addEventListener("click", () => setTab(1));
+  document.getElementById("tabSymbols").addEventListener("click", () => setTab(2));
+  document.getElementById("flagTitle").addEventListener("input", e => { state.title = e.target.value; renderPreview(); });
+  document.getElementById("layoutSelect").addEventListener("change", e => {
+    pushUndo(); state.layout = e.target.value; renderAll(); announce(`Layout set to ${(LAYOUT_BY_KEY[state.layout]||LAYOUTS[0]).label}.`);
+  });
+  document.getElementById("outerBorderChk").addEventListener("change", e => { pushUndo(); state.outerBorder = e.target.checked; renderAll(); });
+  document.getElementById("royalBorderChk").addEventListener("change", e => { pushUndo(); state.royalBorder = e.target.checked; renderAll(); });
+  document.getElementById("crestRingChk").addEventListener("change", e => { pushUndo(); state.crestRing = e.target.checked; renderAll(); });
+  document.getElementById("loreInput").addEventListener("input", e => { state.lore = e.target.value; });
+  document.getElementById("writeLoreBtn").addEventListener("click", () => {
+    const l = LAYOUT_BY_KEY[state.layout] || LAYOUTS[0];
+    const mainSym = state.symbols[0] ? (SYM_BY_ID[state.symbols[0].type]||SYMBOLS[0]).name : "open horizon";
+    const story = `The banner of ${state.title || "our nation"} features ${l.label.toLowerCase()} in ${colorName(state.colors[0])} and ${colorName(state.colors[1])}, centered around the ${mainSym.toLowerCase()} symbolizing unity, hope, and heritage.`;
+    state.lore = story; document.getElementById("loreInput").value = story; announce("Meaning generated.");
+  });
+  document.getElementById("copyDescBtn").addEventListener("click", () => {
+    navigator.clipboard?.writeText(describeFlag()).then(() => announce("Flag description copied to clipboard."));
+  });
+  document.getElementById("symbolSearch").addEventListener("input", renderSymbolPicker);
+  document.getElementById("clearSearchBtn").addEventListener("click", () => {
+    document.getElementById("symbolSearch").value = ""; renderSymbolPicker(); document.getElementById("symbolSearch").focus();
+  });
+  document.getElementById("dlSvgBtn").addEventListener("click", () => {
+    const { w, h } = aspectDims();
+    const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${buildFlagSvgString()}</svg>`;
+    downloadFile(`${(state.title||"flag").toLowerCase().replace(/[^a-z0-9]+/g,"-")}.svg`, new Blob([s], { type: "image/svg+xml" }));
+    announce("Downloaded SVG.");
+  });
+  document.getElementById("dlPng1200Btn").addEventListener("click", () => exportPng(1200));
+  document.getElementById("dlPng2400Btn").addEventListener("click", () => exportPng(2400));
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    downloadFile(`${(state.title||"flag").toLowerCase().replace(/[^a-z0-9]+/g,"-")}.json`, new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+    announce("Exported JSON project.");
+  });
+  document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("importJsonFile").click());
+  document.getElementById("importJsonFile").addEventListener("change", e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    f.text().then(txt => {
+      try { pushUndo(); state = { ...defaultState(), ...JSON.parse(txt) }; renderAll(); announce("Imported JSON project."); }
+      catch { announce("Could not parse JSON file."); }
+    });
+  });
+  document.getElementById("saveLocalBtn").addEventListener("click", () => {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    list.unshift(clone(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+    renderSaved(); announce(`Saved "${state.title || "Untitled"}" to device.`);
+  });
+  document.getElementById("undoBtn").addEventListener("click", () => {
+    if (!undoStack.length) return;
+    redoStack.push(clone(state)); state = undoStack.pop(); renderAll(); announce("Undone.");
+  });
+  document.getElementById("redoBtn").addEventListener("click", () => {
+    if (!redoStack.length) return;
+    undoStack.push(clone(state)); state = redoStack.pop(); renderAll(); announce("Redone.");
+  });
+  document.getElementById("randomBtn").addEventListener("click", () => {
+    pushUndo();
+    const l = LAYOUTS[Math.floor(Math.random()*LAYOUTS.length)];
+    const cols = [...PALETTE].sort(() => Math.random()-0.5).slice(0, 5).map(p => p.hex);
+    const sym = SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)];
+    const id = uid();
+    state = { ...defaultState(), title: "Random Banner", layout: l.key, colors: cols, symbols: [{ id, type: sym.id, color: cols[4], x: 50, y: 50, size: 18, rotation: 0, flipH: false }], selectedSymbolId: id };
+    renderAll(); announce(`Randomized flag with ${l.label} and ${sym.name}.`);
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    openConfirm("Reset flag?", "Restore the default flag design?", () => {
+      pushUndo(); state = defaultState(); renderAll(); announce("Flag reset.");
+    });
+  });
+  document.getElementById("confirmCancel").addEventListener("click", () => { pendingConfirm = null; document.getElementById("confirmDialog").close(); });
+  document.getElementById("confirmOk").addEventListener("click", () => {
+    const fn = pendingConfirm; pendingConfirm = null; document.getElementById("confirmDialog").close(); if (fn) fn();
+  });
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    const btn = document.getElementById("themeToggle");
+    btn.textContent = next === "dark" ? "Dark Mode: On" : "Dark Mode: Off";
+    btn.setAttribute("aria-pressed", String(next === "dark"));
+    announce(next === "dark" ? "Dark mode enabled." : "Light mode enabled.");
+  }
+  document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+  document.addEventListener("keydown", e => {
+    if (e.altKey && e.shiftKey && e.key.toLowerCase() === "d") { e.preventDefault(); toggleTheme(); }
+  });
+
+  renderSymbolPicker();
+  renderAll();
+})();
+</script>
+</body>
+</html>
